@@ -1,6 +1,6 @@
 [package]
 name = "laravel-money"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Exact money for Laravel Rust: a currency-safe Money type with database columns, validation, and template formatting"

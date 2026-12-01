@@ -301,6 +301,35 @@ impl Money {
         self.rounded(Self::STORAGE_SCALE, rounding)
     }
 
+    /// Whether the default `decimal(24, 8)` money column can hold this amount exactly: at most
+    /// [`STORAGE_SCALE`](Self::STORAGE_SCALE) decimal places and 16 whole digits.
+    ///
+    /// [`Money::of`](Self::of) accepts up to [`MAX_DIGITS`](Self::MAX_DIGITS) digits, far more than
+    /// the column holds, and a database that can't store a value reports an error (or, in a lenient
+    /// MySQL mode, changes it). Check this before saving an amount that came from outside, or use
+    /// [`MoneyRule::fits_storage`](crate::MoneyRule::fits_storage) when validating a request.
+    ///
+    /// ```
+    /// use laravel_money::{Currency, Money};
+    ///
+    /// assert!(Money::of("9999999999999999.99999999", Currency::USD)?.fits_storage());
+    /// assert!(!Money::of("10000000000000000", Currency::USD)?.fits_storage(), "17 whole digits");
+    /// assert!(!Money::of("0.123456789", Currency::USD)?.fits_storage(), "9 decimal places");
+    /// # Ok::<_, laravel_money::MoneyError>(())
+    /// ```
+    #[must_use]
+    pub fn fits_storage(&self) -> bool {
+        if check_amount(&self.amount).is_err() {
+            return false;
+        }
+
+        let normalized = big(&self.amount.normalized());
+        let places = normalized.fractional_digit_count().max(0);
+        let whole = i64::try_from(normalized.digits()).unwrap_or(i64::MAX) - normalized.fractional_digit_count();
+
+        places <= i64::from(Self::STORAGE_SCALE) && whole <= 16
+    }
+
     /// Rounds to the nearest multiple of `increment`, for cash rounding.
     ///
     /// ```
@@ -761,14 +790,24 @@ pub(crate) fn check_amount(amount: &Decimal) -> Result<()> {
 ///
 /// `laravel-rust` 0.1.1 wraps its decimal and doesn't expose the inner type, so the conversion goes
 /// through text, which keeps every digit and the scale.
+///
+/// # Panics
+///
+/// Never in practice: every `Decimal` prints as text that `BigDecimal` reads back. If that ever
+/// stopped being true, a panic is better than quietly turning an amount into zero.
 pub(crate) fn big(amount: &Decimal) -> BigDecimal {
-    amount.to_string().parse().unwrap_or_default()
+    amount.to_string().parse().expect("a Decimal always prints as text that a BigDecimal can read")
 }
 
 /// A `BigDecimal` back as a [`Decimal`]. Only used for results that `check_amount` has already
 /// bounded, which are far inside the framework's limits.
+///
+/// # Panics
+///
+/// Never in practice, because the results are bounded. As with [`big`], a panic is better than a
+/// silent zero.
 fn wrap(amount: BigDecimal) -> Decimal {
-    amount.to_string().parse().unwrap_or_default()
+    amount.to_string().parse().expect("a bounded amount is inside the framework's decimal limits")
 }
 
 fn pow10(exponent: i64) -> BigInt {

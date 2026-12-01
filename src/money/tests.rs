@@ -666,3 +666,22 @@ fn trailing_dot_amounts_are_accepted_and_documented() {
     assert_eq!(usd("-5.").plain_amount(), "-5.00");
     assert!(Money::of(".", Currency::USD).is_err());
 }
+
+#[test]
+fn fits_storage_matches_the_default_column() {
+    for (amount, fits) in [
+        ("0", true),
+        ("-9999999999999999.99999999", true),
+        ("9999999999999999.99999999", true),
+        ("10000000000000000", false),
+        ("0.123456789", false),
+        ("0.12345678", true),
+        ("1.100000000", true), // trailing zeros don't count
+        ("1e15", true),
+        ("1e16", false),
+    ] {
+        let money = Money::new(d(amount), Currency::USD);
+        assert_eq!(money.fits_storage(), fits, "{amount}");
+    }
+    assert!(!Money::new(d("1e1000") * d("1e1000"), Currency::USD).fits_storage(), "out of range never fits");
+}

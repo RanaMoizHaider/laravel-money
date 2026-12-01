@@ -4,7 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.1] - Unreleased
+
+### Added
+
+- `Money::fits_storage()`, which says whether the default `decimal(24, 8)` column can hold an amount
+  exactly, for amounts that don't pass through `MoneyRule::fits_storage`.
+
+### Changed
+
+- Requires `laravel-rust` 0.1.1, whose `Decimal` no longer exposes `BigDecimal`. `Money` now converts
+  internally, and implements the framework's `Project` trait so it can be a field of a validated struct.
+- The conversion fails loudly instead of ever turning an amount into zero.
+- Text the framework can't read as money, such as `"twenty dollars"`, is reported with the framework's
+  own `The total field is invalid.`, because it hides the messages of a type's own deserializer.
+
+## [0.1.0] - 2026-12-01
 
 First release.
 

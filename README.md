@@ -317,7 +317,7 @@ struct NewInvoice {
 Three things to know:
 
 - **`min` and `max` compare the amount only, not the currency.** `min("10")` means at least 10 in whatever currency was submitted, so pair it with `currencies([..])` when the limit is in one currency.
-- **Add `fits_storage()`** when the amount will be saved in the default column. Without it, a huge amount passes validation and fails in the database, which is a server error instead of a validation message.
+- **Add `fits_storage()`** when the amount will be saved in the default column. Without it, a huge amount passes validation and fails in the database, which is a server error instead of a validation message. Outside a request, `Money::fits_storage()` answers the same question for a value in hand.
 - **A mistake in the rule itself**, such as an unknown currency code in `currencies([..])` or an unparsable limit, never panics. It is reported as a server error on every request that validates the struct, so it shows up in your logs and tests.
 
 `currencies` takes `Currency` values or codes: `currencies([Currency::USD, Currency::EUR])` and `currencies(["USD", "EUR"])` both work.
