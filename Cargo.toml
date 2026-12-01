@@ -1,0 +1,37 @@
+[package]
+name = "laravel-money"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Exact money for Laravel Rust: a currency-safe Money type with database columns, validation, and template formatting"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/RanaMoizHaider/laravel-money"
+keywords = ["laravel", "money", "currency", "decimal", "finance"]
+categories = ["finance", "web-programming", "data-structures"]
+include = ["src/**/*", "tests/**/*", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[features]
+default = ["minijinja", "sqlite"]
+# Adds the `money` filter and function to Laravel's MiniJinja views.
+minijinja = ["laravel-rust/minijinja"]
+# The framework needs at least one database driver to compile. Your application normally picks its
+# own, in which case depend on this crate with `default-features = false`.
+sqlite = ["laravel-rust/database-sqlite"]
+postgres = ["laravel-rust/database-postgres"]
+mysql = ["laravel-rust/database-mysql"]
+
+[dependencies]
+laravel-rust = { version = "^0.1.1", default-features = false, features = ["database"] }
+bigdecimal = "0.4"
+iso_currency = { version = "0.7", features = ["iterator"] }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
+laravel-rust = { version = "^0.1.1", features = ["database-sqlite", "database-postgres", "database-mysql"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
