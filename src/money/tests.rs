@@ -444,7 +444,7 @@ fn deserializes_objects_and_text() {
     let parse = |json: &str| serde_json::from_str::<Money>(json);
 
     assert_eq!(parse(r#"{"amount":"19.99","currency":"USD"}"#).unwrap(), usd("19.99"));
-    assert_eq!(parse(r#"{"amount":19.99,"currency":"usd"}"#).unwrap(), usd("19.99"));
+    assert_eq!(parse(r#"{"amount":"19.99","currency":"usd"}"#).unwrap(), usd("19.99"));
     assert_eq!(parse(r#"{"amount":20,"currency":"EUR"}"#).unwrap(), money("20", Currency::EUR));
     assert_eq!(parse(r#""19.99 USD""#).unwrap(), usd("19.99"));
     assert_eq!(parse(r#""EUR 5""#).unwrap(), money("5", Currency::EUR));
@@ -468,10 +468,11 @@ fn deserialization_rejects_bad_money_with_a_reason() {
 }
 
 #[test]
-fn a_json_number_keeps_every_digit() {
-    // 0.1 + 0.2 style traps: the amount must not pass through a float.
-    let parsed: Money = serde_json::from_str(r#"{"amount":0.30000000000000004,"currency":"USD"}"#).unwrap();
-    assert_eq!(parsed.plain_amount(), "0.30000000000000004");
+fn a_json_number_never_passes_through_a_float() {
+    // 0.1 + 0.2 style traps: serde_json reads a fractional number as a float, so it is refused rather
+    // than rounded. A request keeps every digit, because the framework hands the number over as text.
+    let error = serde_json::from_str::<Money>(r#"{"amount":0.30000000000000004,"currency":"USD"}"#).unwrap_err();
+    assert!(error.to_string().contains("never a float"), "{error}");
 }
 
 #[test]
@@ -590,8 +591,8 @@ fn a_json_number_with_an_absurd_exponent_is_rejected() {
 
     assert!(parse(r#"{"amount":1e1000,"currency":"USD"}"#).is_err());
     assert!(parse(r#"{"amount":1E+400,"currency":"USD"}"#).is_err());
-    // Within the bound, an exponent is still fine.
-    assert_eq!(parse(r#"{"amount":1e3,"currency":"USD"}"#).unwrap().plain_amount(), "1000.00");
+    // serde_json reads any number with an exponent as a float, so a small one is refused too.
+    assert!(parse(r#"{"amount":1e3,"currency":"USD"}"#).is_err());
 }
 
 #[test]
@@ -610,10 +611,13 @@ fn a_hostile_money_value_never_allocates_a_billion_digits() {
     let hostile = Money::new("1e1000".parse().unwrap(), Currency::USD);
     let ordinary = usd("1");
 
-    assert_eq!(hostile.to_string(), "1e+1000 USD", "printed as it is");
-    assert_eq!(hostile.format(), "1e+1000 USD");
-    assert_eq!(format!("{hostile:?}"), "Money(1e+1000 USD)");
-    assert_eq!(serde_json::to_value(&hostile).unwrap()["amount"], "1e+1000");
+    // The framework prints up to 1,024 digits in full, and only beyond that with an exponent.
+    let printed = format!("1{}", "0".repeat(1000));
+
+    assert_eq!(hostile.to_string(), format!("{printed} USD"), "printed as it is");
+    assert_eq!(hostile.format(), format!("{printed} USD"));
+    assert_eq!(format!("{hostile:?}"), format!("Money({printed} USD)"));
+    assert_eq!(serde_json::to_value(&hostile).unwrap()["amount"], printed);
     assert!(matches!(hostile.checked_add(&ordinary), Err(MoneyError::OutOfRange { .. })));
     assert!(matches!(ordinary.checked_sub(&hostile), Err(MoneyError::OutOfRange { .. })));
     assert!(matches!(hostile.checked_cmp(&ordinary), Err(MoneyError::OutOfRange { .. })));

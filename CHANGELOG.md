@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Requires `laravel-rust` 0.3, which replaced `sqlx` with its own database drivers. `Currency`
+  decodes from the framework's new `Row` type, and `Money` implements the new signature of the
+  framework's `Project` trait. The `sqlite`, `postgres`, and `mysql` features are unchanged.
+- The framework no longer turns on `serde_json`'s `arbitrary_precision` feature, so `serde_json` on
+  its own reads a fractional amount as a float, which is refused. Send amounts as text, or turn the
+  feature on in your application.
+- An amount beyond `Money`'s bounds, which only `Money::new` can hold, prints as the framework's
+  `Decimal` does: in full up to 1,024 digits, and with an exponent beyond that.
+
 ## [0.1.1] - Unreleased
 
 ### Added
