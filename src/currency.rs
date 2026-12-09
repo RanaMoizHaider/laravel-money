@@ -3,7 +3,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use iso_currency::IntoEnumIterator;
-use laravel::db::{AnyRow, Decode, Nullable, Value};
+use laravel::db::{Decode, Nullable, Row, Value};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::error::MoneyError;
@@ -275,7 +275,7 @@ impl<'de> Deserialize<'de> for Currency {
 }
 
 impl Decode for Currency {
-    fn decode(row: &AnyRow, index: usize) -> laravel::Result<Self> {
+    fn decode(row: &Row, index: usize) -> laravel::Result<Self> {
         Ok(Self::from_code(&String::decode(row, index)?)?)
     }
 }

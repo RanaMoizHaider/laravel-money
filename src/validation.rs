@@ -283,7 +283,6 @@ impl laravel::validation::__private::Project for Money {
     fn project<'a>(
         &'a self,
         _raw: Option<&'a InputValue>,
-        _path: &str,
         _context: &laravel::validation::__private::ProjectContext,
     ) -> laravel::validation::__private::Decoded<'a> {
         laravel::validation::__private::project_json(self)
