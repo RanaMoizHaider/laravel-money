@@ -6,8 +6,9 @@
 //!
 //! Reading is as strict as [`Money::of`](crate::Money::of): the amount must be a plain decimal,
 //! within [`Money::MAX_DIGITS`](crate::Money::MAX_DIGITS) and
-//! [`Money::MAX_SCALE`](crate::Money::MAX_SCALE). A JSON number is read without passing through a
-//! float, and a float that does reach the deserializer, from a format such as MessagePack, is
+//! [`Money::MAX_SCALE`](crate::Money::MAX_SCALE). In a request, the framework hands a JSON number
+//! over as its text, so it never passes through a float. A float that does reach the deserializer,
+//! from `serde_json` without its `arbitrary_precision` feature or a format such as MessagePack, is
 //! refused.
 //!
 //! Reading needs a self-describing format such as JSON. A compact binary format that carries no

@@ -22,14 +22,14 @@ postgres = ["laravel-rust/database-postgres"]
 mysql = ["laravel-rust/database-mysql"]
 
 [dependencies]
-laravel-rust = { version = "^0.1.1", default-features = false, features = ["database"] }
+laravel-rust = { version = "^0.3", default-features = false, features = ["database"] }
 bigdecimal = "0.4"
 iso_currency = { version = "0.7", features = ["iterator"] }
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 serde_json = "1"
-laravel-rust = { version = "^0.1.1", features = ["database-sqlite", "database-postgres", "database-mysql"] }
+laravel-rust = { version = "^0.3", features = ["database-sqlite", "database-postgres", "database-mysql"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync"] }
 
 [package.metadata.docs.rs]

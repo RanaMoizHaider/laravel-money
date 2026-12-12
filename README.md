@@ -25,12 +25,12 @@ assert_eq!(total.format(), "$21.64");
 - **Request validation and JSON** that never turn an amount into a float.
 - **A `money` template filter** for MiniJinja views.
 
-> **Status:** early. It is built against `laravel-rust 0.1.1`, which is itself new, so expect the API to move with the framework.
+> **Status:** early. It is built against `laravel-rust 0.3`, which is itself new, so expect the API to move with the framework.
 
 ## Requirements
 
 - Rust 1.99 or newer (the framework's own requirement)
-- `laravel-rust ^0.1.1`
+- `laravel-rust ^0.3`
 
 ## Installation
 
@@ -42,7 +42,7 @@ The framework needs a database driver to compile, so this crate has driver featu
 
 ```toml
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres"] }
+laravel-rust = { version = "0.3", features = ["database-postgres"] }
 laravel-money = { version = "0.1", default-features = false, features = ["postgres", "minijinja"] }
 ```
 
@@ -284,7 +284,7 @@ let discount: Option<Money> = Money::from_columns(invoice.discount_amount, invoi
 
 ## In a request
 
-`Money` deserializes from an object or from text, and the amount may be a string or a number. A JSON number is read **without passing through a float**.
+`Money` deserializes from an object or from text, and the amount may be a string or a number. In a request, a JSON number is read **without passing through a float**. `serde_json` on its own reads a fractional number as a float, which is refused, unless its `arbitrary_precision` feature is on.
 
 ```json
 { "total": { "amount": "19.99", "currency": "USD" } }

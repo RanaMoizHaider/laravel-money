@@ -204,11 +204,10 @@ mod tests {
         let native = refusal(r#"{{ {"amount": 19.99, "currency": "USD"}|money }}"#, json!({}));
         assert!(native.contains("never as a float"), "{native}");
 
-        // A number inside a JSON value reaches the template as something that is not plain text or
-        // a whole number either, and is refused with the same rule.
+        // A number inside a JSON value reaches the template as a float too.
         let object = json!({ "amount": 19.99, "currency": "USD" });
         let from_json = refusal("{{ total|money }}", json!({ "total": object }));
-        assert!(from_json.contains("must be text or a whole number"), "{from_json}");
+        assert!(from_json.contains("never as a float"), "{from_json}");
     }
 
     #[test]
