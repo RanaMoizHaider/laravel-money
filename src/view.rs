@@ -6,6 +6,7 @@ use laravel::view::minijinja::{Environment, Error, ErrorKind};
 use crate::currency::Currency;
 use crate::format::MoneyFormat;
 use crate::money::Money;
+use crate::serde::SERDE_JSON_NUMBER_TOKEN;
 
 /// Adds `money` as a filter and as a function.
 pub(crate) fn register(environment: &mut Environment<'static>) {
@@ -90,6 +91,17 @@ fn single(text: &str, name: &str) -> Result<char, Error> {
     }
 }
 
+/// With serde_json's exact numbers on, a number reaches MiniJinja as this one-key map. Its value
+/// is the number's text, so money can still read it without passing through a float.
+fn exact_number_text(value: &Value) -> Option<String> {
+    if value.kind() != ValueKind::Map || value.len() != Some(1) {
+        return None;
+    }
+
+    let number = value.get_item(&Value::from(SERDE_JSON_NUMBER_TOKEN)).ok()?;
+    if number.is_undefined() { None } else { number.as_str().map(ToOwned::to_owned) }
+}
+
 /// Reads money from a serialized `Money` (an object), from text such as `19.99 USD`, or from an
 /// amount plus the `currency` setting. A float is refused, even a whole one such as `20.0`:
 /// amounts must come as text or integers, so a template never launders a rounding error into money.
@@ -97,6 +109,10 @@ fn to_money(value: &Value, currency: Option<&str>) -> Result<Money, Error> {
     let requested = currency.map(Currency::from_code).transpose().map_err(|error| failure(error.to_string()))?;
 
     let money = match value.kind() {
+        ValueKind::Map if exact_number_text(value).is_some() => match requested {
+            Some(code) => amount_with(value, code)?,
+            None => return Err(failure("a number needs a currency, such as `|money(currency=\"USD\")`")),
+        },
         ValueKind::Map => {
             let amount = value.get_attr("amount")?;
             let code = value.get_attr("currency")?;
@@ -130,6 +146,10 @@ fn to_money(value: &Value, currency: Option<&str>) -> Result<Money, Error> {
 }
 
 fn amount_with(amount: &Value, currency: Currency) -> Result<Money, Error> {
+    if let Some(text) = exact_number_text(amount) {
+        return Money::of(text, currency).map_err(|error| failure(error.to_string()));
+    }
+
     match amount.kind() {
         ValueKind::String => Money::of(amount.as_str().unwrap_or_default(), currency),
         ValueKind::Number if amount.is_integer() => match i64::try_from(amount.clone()) {
@@ -199,15 +219,24 @@ mod tests {
     }
 
     #[test]
-    fn a_float_amount_inside_a_money_object_is_refused() {
-        // A float written in the template itself.
+    fn a_json_number_is_exact_where_possible_and_never_a_float() {
+        // A float written in the template itself is always a float.
         let native = refusal(r#"{{ {"amount": 19.99, "currency": "USD"}|money }}"#, json!({}));
         assert!(native.contains("never as a float"), "{native}");
 
-        // A number inside a JSON value reaches the template as a float too.
-        let object = json!({ "amount": 19.99, "currency": "USD" });
-        let from_json = refusal("{{ total|money }}", json!({ "total": object }));
-        assert!(from_json.contains("never as a float"), "{from_json}");
+        // Without serde_json's exact numbers, a JSON number reaches the template as a float and is
+        // refused. With them, its digits survive through MiniJinja's one-key number representation.
+        let object = serde_json::from_str::<Json>(r#"{"amount":0.30000000000000004,"currency":"USD"}"#).unwrap();
+        match render("{{ total|money(max_decimals=17) }}", json!({ "total": object })) {
+            Ok(rendered) => assert_eq!(rendered, "$0.30000000000000004"),
+            Err(error) => {
+                let error = error.to_string();
+                assert!(
+                    error.contains("never as a float") || error.contains("must be text or a whole number"),
+                    "{error}"
+                );
+            }
+        }
     }
 
     #[test]

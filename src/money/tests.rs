@@ -467,12 +467,52 @@ fn deserialization_rejects_bad_money_with_a_reason() {
     assert!(parse("[1, 2]").contains("money"));
 }
 
+enum JsonNumberKind {
+    Float,
+    Exact,
+}
+
+struct JsonNumberKindProbe;
+
+impl<'de> serde::de::Visitor<'de> for JsonNumberKindProbe {
+    type Value = JsonNumberKind;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("a fractional JSON number")
+    }
+
+    fn visit_f64<E: serde::de::Error>(self, _: f64) -> Result<Self::Value, E> {
+        Ok(JsonNumberKind::Float)
+    }
+
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, _: A) -> Result<Self::Value, A::Error> {
+        Ok(JsonNumberKind::Exact)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for JsonNumberKind {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(JsonNumberKindProbe)
+    }
+}
+
+fn serde_json_reads_fractions_exactly() -> bool {
+    matches!(serde_json::from_str::<JsonNumberKind>("0.1"), Ok(JsonNumberKind::Exact))
+}
+
 #[test]
 fn a_json_number_never_passes_through_a_float() {
-    // 0.1 + 0.2 style traps: serde_json reads a fractional number as a float, so it is refused rather
-    // than rounded. A request keeps every digit, because the framework hands the number over as text.
-    let error = serde_json::from_str::<Money>(r#"{"amount":0.30000000000000004,"currency":"USD"}"#).unwrap_err();
-    assert!(error.to_string().contains("never a float"), "{error}");
+    // 0.1 + 0.2 style traps: serde_json reads a fractional number as a float unless its
+    // arbitrary-precision feature is on. Either way, the amount must keep every digit or be refused.
+    let digits = "0.30000000000000004";
+    let parsed = serde_json::from_str::<Money>(&format!(r#"{{"amount":{digits},"currency":"USD"}}"#));
+
+    if serde_json_reads_fractions_exactly() {
+        assert_eq!(parsed.unwrap().plain_amount(), digits);
+    } else {
+        let error = parsed.unwrap_err();
+        assert!(error.to_string().contains("never a float"), "{error}");
+    }
 }
 
 #[test]
