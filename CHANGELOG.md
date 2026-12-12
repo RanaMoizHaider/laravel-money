@@ -17,6 +17,12 @@ All notable changes to this project are documented here. The format follows
 - An amount beyond `Money`'s bounds, which only `Money::new` can hold, prints as the framework's
   `Decimal` does: in full up to 1,024 digits, and with an exponent beyond that.
 
+### Fixed
+
+- Fractional JSON numbers decode exactly when an application turns on `serde_json`'s
+  `arbitrary_precision` feature, instead of failing as an unexpected map. Numbers in view data reach
+  the `money` filter with every digit intact too, instead of failing as a map.
+
 ## [0.1.1] - Unreleased
 
 ### Added

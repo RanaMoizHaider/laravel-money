@@ -1,6 +1,8 @@
 //! The validation rule and the template filter, through real requests.
 
+#[cfg(feature = "minijinja")]
 use std::path::{Path, PathBuf};
+#[cfg(feature = "minijinja")]
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use laravel::Application;
@@ -9,8 +11,11 @@ use laravel::http::Json;
 use laravel::routing::Router;
 use laravel::testing::MakesHttpRequests;
 use laravel::validation::{Valid, Validate};
+#[cfg(feature = "minijinja")]
 use laravel::view::{data, view};
-use laravel_money::{Currency, Money, MoneyExt, MoneyRule};
+#[cfg(feature = "minijinja")]
+use laravel_money::MoneyExt;
+use laravel_money::{Currency, Money, MoneyRule};
 use serde::Deserialize;
 use serde_json::json;
 
@@ -340,11 +345,14 @@ async fn an_optional_field_may_be_left_out_or_null() {
 
 // ---------------------------------------------------------------------------- views
 
+#[cfg(feature = "minijinja")]
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 /// A project folder with the given views, removed when dropped.
+#[cfg(feature = "minijinja")]
 struct Root(PathBuf);
 
+#[cfg(feature = "minijinja")]
 impl Root {
     fn new(views: &[(&str, &str)]) -> Self {
         let path = std::env::temp_dir().join(format!(
@@ -362,12 +370,14 @@ impl Root {
     }
 }
 
+#[cfg(feature = "minijinja")]
 impl Drop for Root {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 
+#[cfg(feature = "minijinja")]
 fn pages(root: &Path) -> Application {
     Application::configure()
         .replace_env(Env::from_iter([("APP_BASE_PATH", root.to_str().unwrap()), ("APP_DEBUG", "false")]))
@@ -392,6 +402,7 @@ fn pages(root: &Path) -> Application {
         .create()
 }
 
+#[cfg(feature = "minijinja")]
 async fn rendered(template: &str) -> String {
     let root = Root::new(&[("invoice.html", template)]);
     let response = pages(&root.0).get("/invoice").await;
@@ -400,6 +411,7 @@ async fn rendered(template: &str) -> String {
     response.text()
 }
 
+#[cfg(feature = "minijinja")]
 #[tokio::test]
 async fn the_money_filter_formats_a_money_value() {
     assert_eq!(rendered("{{ total|money }}").await, "$1,234.50");
@@ -412,6 +424,7 @@ async fn the_money_filter_formats_a_money_value() {
     assert_eq!(rendered(r#"{{ total|money(group_separator="") }}"#).await, "$1234.50");
 }
 
+#[cfg(feature = "minijinja")]
 #[tokio::test]
 async fn the_money_filter_shows_tiny_costs_when_asked() {
     assert_eq!(rendered("{{ cost|money }}").await, "$0.00");
@@ -419,6 +432,7 @@ async fn the_money_filter_shows_tiny_costs_when_asked() {
     assert_eq!(rendered("{{ total|money(min_decimals=2, max_decimals=8) }}").await, "$1,234.50");
 }
 
+#[cfg(feature = "minijinja")]
 #[tokio::test]
 async fn the_money_filter_reads_text_and_whole_numbers() {
     assert_eq!(rendered("{{ text|money }}").await, "€19.99");
@@ -428,6 +442,7 @@ async fn the_money_filter_reads_text_and_whole_numbers() {
     assert_eq!(rendered(r#"{{ money("19.99", "EUR", code=true) }}"#).await, "EUR\u{a0}19.99");
 }
 
+#[cfg(feature = "minijinja")]
 #[tokio::test]
 async fn the_money_filter_refuses_floats_and_bad_input() {
     for template in [

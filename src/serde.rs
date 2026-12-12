@@ -23,7 +23,9 @@ use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::currency::Currency;
-use crate::money::{Money, check_amount, parse_amount};
+use crate::money::{Money, parse_amount};
+
+pub(crate) const SERDE_JSON_NUMBER_TOKEN: &str = "$serde_json::private::Number";
 
 impl Serialize for Money {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -75,13 +77,16 @@ impl<'de> Visitor<'de> for AmountVisitor {
         Err(E::custom("an amount must be text or an exact number, never a float"))
     }
 
-    // With exact numbers on, serde_json hands a JSON number to a visitor as a one-key map. Reading
-    // it as a `Decimal` keeps every digit.
-    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Decimal, A::Error> {
-        let amount = Decimal::deserialize(de::value::MapAccessDeserializer::new(map))?;
-        check_amount(&amount).map_err(de::Error::custom)?;
-
-        Ok(amount)
+    // With exact numbers on, serde_json hands a fractional JSON number to a visitor as a one-key
+    // map. Its value is the number's text, which `Decimal` reads without passing through a float.
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Decimal, A::Error> {
+        match map.next_key::<&str>()? {
+            Some(SERDE_JSON_NUMBER_TOKEN) => {
+                let text = map.next_value::<String>()?;
+                parse_amount(&text).map_err(de::Error::custom)
+            }
+            _ => Err(de::Error::invalid_type(de::Unexpected::Map, &self)),
+        }
     }
 }
 
