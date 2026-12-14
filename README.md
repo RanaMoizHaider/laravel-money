@@ -43,7 +43,7 @@ The framework needs a database driver to compile, so this crate has driver featu
 ```toml
 [dependencies]
 laravel-rust = { version = "0.3", features = ["database-postgres"] }
-laravel-money = { version = "0.1", default-features = false, features = ["postgres", "minijinja"] }
+laravel-money = { version = "0.2", default-features = false, features = ["postgres", "minijinja"] }
 ```
 
 | Feature | Default | What it does |
