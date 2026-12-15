@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Changed
 
 - Requires `laravel-rust` 0.3, which replaced `sqlx` with its own database drivers. `Currency`
@@ -23,7 +25,7 @@ All notable changes to this project are documented here. The format follows
   `arbitrary_precision` feature, instead of failing as an unexpected map. Numbers in view data reach
   the `money` filter with every digit intact too, instead of failing as a map.
 
-## [0.1.1] - Unreleased
+## [0.1.1] - 2026-12-01
 
 ### Added
 
